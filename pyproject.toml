@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "examtopics-scraper"
+version = "1.1.0"
+description = "Scrape ExamTopics discussion pages of one exam into JSON/TXT"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+  "beautifulsoup4",
+  "camoufox",
+  "playwright",
+  "requests",
+  "tqdm",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+examtopics-scraper = "examtopics.cli:main"
+
+[tool.setuptools]
+packages = ["examtopics"]
