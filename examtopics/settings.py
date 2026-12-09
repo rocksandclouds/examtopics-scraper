@@ -11,6 +11,8 @@ RATE_LIMIT_JITTER_RANGE = (0.5, 2.0)
 DEFAULT_CLEAN_WORKERS = 4
 DEFAULT_CACHE_DIR = ".examtopics_cache"
 DEFAULT_CACHE_TTL_SECONDS = 6 * 60 * 60
+# Listing pages (> 1.5 h for large providers) are reused longer, e.g. for a second exam.
+DEFAULT_LIST_CACHE_TTL_SECONDS = 24 * 60 * 60
 
 REQUEST_HEADERS = {
     "User-Agent": (

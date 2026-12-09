@@ -61,6 +61,25 @@ It will ask you two things:
 
 After that it runs on its own. No more input needed.
 
+### Linux and command line
+
+```bash
+sudo ./install_dependencies.sh      # .venv, Camoufox and its system libraries
+./run_scraper.sh                    # interactive, like the .bat
+./run_scraper.sh --provider microsoft --exam SC-300 \
+    --output-dir out --cache-dir cache --status-file out/status.json
+```
+
+`examtopics-scraper --help` (after `pip install .`) lists all options:
+`--mode questions|links`, `--list-cache-hours` (listing pages are cached per
+provider for 24 h by default, so a second exam of the same provider skips the long
+listing phase), `--page-cache-hours`, `--continue-incomplete`,
+`--no-browser-fallback`, `--status-file` (progress as JSON).
+
+Exit codes: `0` complete, `1` error, `2` partial result, `3` nothing found.
+Listing pages answering 404 (e.g. a page count that is one too high) are skipped
+and do not make the scan incomplete.
+
 ### Pacing and rate limits
 
 Normal runs are deliberately slower: uncached HTTP requests to the same host are spaced

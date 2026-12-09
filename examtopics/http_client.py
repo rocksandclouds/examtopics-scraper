@@ -34,6 +34,10 @@ class RateLimitError(ScanIncomplete):
     pass
 
 
+class PageNotFound(RuntimeError):
+    """HTTP 404: the page does not exist. Not retried."""
+
+
 def retry_after_seconds(value):
     """Reject malformed/non-finite values; never cap a valid server delay."""
     if not value:
@@ -168,6 +172,9 @@ class HttpFetcher:
                     response.close()
                 else:
                     raise RuntimeError(f"Too many redirects: {url}")
+                if response.status_code == 404:
+                    response.close()
+                    raise PageNotFound(f"HTTP 404 Not Found: {url}")
                 if response.status_code == 429:
                     self.coordinator.rate_limited(request_url, attempt, response.headers.get("Retry-After"))
                     response.close()
@@ -181,7 +188,7 @@ class HttpFetcher:
                 if self.cache is not None:
                     self.cache.write(url, response.text)
                 return response.text
-            except (RateLimitError, CancelledError):
+            except (RateLimitError, CancelledError, PageNotFound):
                 raise
             except Exception as exc:
                 last_error = exc

@@ -1,10 +1,10 @@
 import threading
 from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED, CancelledError
-from typing import List, Sequence, Tuple
+from typing import Callable, List, Optional, Sequence, Tuple
 
 from tqdm import tqdm
 
-from .http_client import HttpFetcher, RateLimitError, ScanIncomplete
+from .http_client import HttpFetcher, PageNotFound, RateLimitError, ScanIncomplete
 from .matching import (
     dedupe,
     discussion_entry_url,
@@ -28,16 +28,24 @@ class FastDiscussionScanner:
         self.fetcher = fetcher
         self.delay_range = delay_range
         self._stop = threading.Event()
+        self.missing_pages: List[int] = []
 
     def get_num_pages(self) -> int:
         html = self.fetcher.fetch_html(provider_discussion_url(self.provider))
         return parse_discussion_page_count(html)
 
     def fetch_page_links(self, page_number: int, search_string: str, dispatched=None) -> List[str]:
-        html = self.fetcher.fetch_html(
-            provider_discussion_url(self.provider, page_number), stop_event=self._stop,
-            on_dispatch=dispatched.set if dispatched is not None else None,
-        )
+        try:
+            html = self.fetcher.fetch_html(
+                provider_discussion_url(self.provider, page_number), stop_event=self._stop,
+                on_dispatch=dispatched.set if dispatched is not None else None,
+            )
+        except PageNotFound:
+            # The page count from page 1 can be one too high (last page answers 404).
+            # A missing listing page has no links; it must not make the scan incomplete.
+            self.missing_pages.append(page_number)
+            print(f"\nPage {page_number} does not exist (404) - skipped")
+            return []
         links = []
 
         for text, href in extract_discussion_entries(html):
@@ -46,7 +54,10 @@ class FastDiscussionScanner:
 
         return dedupe(links)
 
-    def scan(self, page_numbers: Sequence[int], search_string: str, workers: int) -> List[str]:
+    def scan(self, page_numbers: Sequence[int], search_string: str, workers: int,
+             on_progress: Optional[Callable[[int, int, int], None]] = None) -> List[str]:
+        """Collect matching discussion links. ``on_progress(done, total, links)`` is
+        called after every listing page."""
         links = []
         pages = list(page_numbers)
         remaining = iter(pages)
@@ -85,6 +96,8 @@ class FastDiscussionScanner:
                             failed += 1
                             print(f"\nError on page {page_number}: {exc}")
                         pbar.update(1)
+                        if on_progress is not None:
+                            on_progress(completed + failed, len(pages), len(dedupe(links)))
                     if self._stop.is_set():
                         for future in futures:
                             future.cancel()
