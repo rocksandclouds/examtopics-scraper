@@ -70,11 +70,12 @@ class StatusFile:
 
 
 def build_fetcher(cache: Optional[HtmlCache]) -> HttpFetcher:
+    # A TTL of 0 means: do not reuse cached pages, but still store the fresh ones.
     return HttpFetcher(
         timeout=DEFAULT_TIMEOUT_MS // 1000,
         retries=DEFAULT_RETRIES,
         cache=cache,
-        refresh_cache=False,
+        refresh_cache=cache is not None and cache.ttl_seconds <= 0,
         coordinator=SHARED_COORDINATOR,
     )
 
@@ -137,8 +138,9 @@ def run(provider: str, exam_code: str, *, mode: str = "questions", output_dir: s
     base = output_base(out, exam_code)
     list_ttl = DEFAULT_LIST_CACHE_TTL_SECONDS if list_cache_hours is None else list_cache_hours * 3600
     page_ttl = DEFAULT_CACHE_TTL_SECONDS if page_cache_hours is None else page_cache_hours * 3600
-    list_cache = HtmlCache(Path(cache_dir), int(list_ttl))
-    page_cache = HtmlCache(Path(cache_dir), int(page_ttl))
+    # HtmlCache treats ttl <= 0 as "never expires"; here 0 means "reload" (see build_fetcher).
+    list_cache = HtmlCache(Path(cache_dir), max(0, int(list_ttl)))
+    page_cache = HtmlCache(Path(cache_dir), max(0, int(page_ttl)))
     status = StatusFile(status_file, provider, exam_code)
 
     # ---- listing phase
@@ -275,9 +277,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--list-cache-hours", type=float, default=None,
                    help=f"reuse cached listing pages this long "
                         f"(default {DEFAULT_LIST_CACHE_TTL_SECONDS // 3600} h; "
-                        "saves the long listing phase for further exams of the same provider)")
+                        "saves the long listing phase for further exams of the same provider; "
+                        "0 = reload all listing pages)")
     p.add_argument("--page-cache-hours", type=float, default=None,
-                   help=f"reuse cached question pages this long (default {DEFAULT_CACHE_TTL_SECONDS // 3600} h)")
+                   help=f"reuse cached question pages this long (default {DEFAULT_CACHE_TTL_SECONDS // 3600} h, "
+                        "0 = reload)")
     p.add_argument("--no-browser-fallback", action="store_true",
                    help="do not fall back to Camoufox if the HTTP listing scan fails")
     p.add_argument("--continue-incomplete", action="store_true",
