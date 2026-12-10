@@ -73,7 +73,7 @@ sudo ./install_dependencies.sh      # .venv, Camoufox and its system libraries
 `examtopics-scraper --help` (after `pip install .`) lists all options:
 `--mode questions|links`, `--list-cache-hours` (listing pages are cached per
 provider for 24 h by default, so a second exam of the same provider skips the long
-listing phase), `--page-cache-hours`, `--continue-incomplete`,
+listing phase; `0` reloads them), `--page-cache-hours` (`0` = reload), `--continue-incomplete`,
 `--no-browser-fallback`, `--status-file` (progress as JSON).
 
 Exit codes: `0` complete, `1` error, `2` partial result, `3` nothing found.

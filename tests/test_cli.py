@@ -100,3 +100,10 @@ def test_scanner_skips_404_pages():
     assert scanner.missing_pages == [3]
     assert seen[-1][:2] == (3, 3)
     assert isinstance(links, list)
+
+
+def test_zero_ttl_means_refresh(tmp_path):
+    from examtopics.cache import HtmlCache
+
+    assert cli.build_fetcher(HtmlCache(tmp_path, 0)).refresh_cache is True
+    assert cli.build_fetcher(HtmlCache(tmp_path, 3600)).refresh_cache is False
